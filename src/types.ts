@@ -328,7 +328,7 @@ export interface GraphNode {
   outcome?: 'completed' | 'aborted' | 'error' | 'blocked'
   /** Header facts on the session root node only. */
   parentSessionId?: string
-  origin?: 'subagent'
+  origin?: 'subagent' | 'side' | 'rewind'
   agentLabel?: string
   /** Epoch ms when the node's first event occurred. */
   createdAt: number
@@ -354,7 +354,7 @@ export interface SessionGraph {
     id: string
     cwd?: string
     parentSession?: string
-    origin?: 'subagent'
+    origin?: 'subagent' | 'side' | 'rewind'
     delegationDepth?: number
     agentPreset?: string
     createdAt: number

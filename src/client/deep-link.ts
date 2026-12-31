@@ -58,9 +58,9 @@ export function parseDeepLink(location: Location): DeepLinkTarget | null {
 
 /**
  * Wait until `sessionId` is present in the session list store. On a fresh
- * page load the list arrives from the Host asynchronously (mux stream), and
- * `sessions.open()` fails loud on unknown ids — so the jump must wait for the
- * row instead of racing it.
+ * page load the list arrives from the Host asynchronously (mux stream), so
+ * the jump waits for the row (`ctx.uiWorkspace.openSession` is the 0.4.0-rc.2
+ * navigation action) instead of racing its arrival.
  */
 async function waitForSessionListed(sessions: ISessions, sessionId: string, timeoutMs = LIST_WAIT_MS): Promise<boolean> {
   const start = Date.now()

@@ -10,6 +10,9 @@
  * @module @fakechris/dsh-track/client/right-panel
  */
 
+// Type-only: enumerates the Conversation view target map (the `chat`
+// snapshot that replaced SessionSnapshot.chat in 0.4.0-rc.2).
+import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
 import { conversationContextKey } from './platform.ts'
 import type { ClientContext, ISessions, SessionId } from './platform.ts'
 import type { Capture, Issue } from '../types.ts'
@@ -27,11 +30,13 @@ const WIDTH_KEY = 'dsh.track.width'
  * Each card's "↩ 对话" link opens the entry's source session in the left
  * conversation and scrolls to the user prompt that motivated it (when the
  * message id is known). Mechanics:
- *  - `ctx.sessions.open(id)` selects the session (public ISessions face).
+ *  - `ctx.uiWorkspace.openSession(id)` selects the session (0.4.0-rc.2 moved
+ *    selection out of ISessions into the Workspace navigation service).
  *  - `ctx.sessions.binding(id)?.session` is the `SessionFace`: its
- *    `getSnapshot()` exposes `chat.nodes` (node keys) and `hasMore`, and
+ *    `getSnapshot()` exposes `openState`, `hasMore` and `loadingOlder`, and
  *    `loadOlder()` pages the history window backwards — so a jump reaches
- *    messages older than the initially loaded window.
+ *    messages older than the initially loaded window. The assembled Chat
+ *    nodes live in the Conversation view target: `chat`.
  *  - Chat rows render with `data-chat-flow-key` = `conversationContextKey(
  *    'input-message', messageId)` (the exported runtime key format), which
  *    is how the row is located after the session opens.
@@ -91,6 +96,7 @@ function flashRow(el: HTMLElement): void {
 export async function jumpToConversation(opts: { sessionId?: string; messageId?: string }): Promise<void> {
   const { sessionId, messageId } = opts
   if (!sessionId || clientCtx === null) return
+  const ctx = clientCtx
   // Runtime face: the browser's `ctx.sessions` is the client SessionsService
   // (ISessions — the documented outward face). The host @deepseek-ai/dsh-session
   // package augments the same cordis Context with its own `sessions:
@@ -99,12 +105,14 @@ export async function jumpToConversation(opts: { sessionId?: string; messageId?:
   // the plugin inject list AND the access is guarded here.
   let sessions: ISessions
   try {
-    sessions = (clientCtx as unknown as { sessions: ISessions }).sessions
+    sessions = (ctx as unknown as { sessions: ISessions }).sessions
   } catch {
     return // sessions service unavailable — nothing to jump to
   }
+  // 0.4.0-rc.2: ISessions no longer owns session selection; the Workspace
+  // navigation action does (`uiWorkspace.openSession`).
   try {
-    sessions.open(sessionId as SessionId)
+    ctx.uiWorkspace.openSession(sessionId as SessionId)
   } catch {
     return // unknown session — nothing to jump to
   }
@@ -115,11 +123,20 @@ export async function jumpToConversation(opts: { sessionId?: string; messageId?:
   const key = messageId !== undefined && messageId !== ''
     ? conversationContextKey('input-message', messageId)
     : undefined
+  // 0.4.0-rc.2: the assembled Chat nodes left SessionSnapshot and now live in
+  // the Conversation view target (`uiConversation.binding(id).target('chat')`).
+  const chatNodes = () => {
+    try {
+      return ctx.uiConversation.binding(sessionId as SessionId).target('chat').getSnapshot()?.nodes
+    } catch {
+      return undefined
+    }
+  }
   // Walk the history window backwards until the message is loaded.
   if (key !== undefined) {
     for (let i = 0; i < MAX_PAGES; i++) {
+      if (chatNodes()?.get(key) !== undefined) break
       const snap = session.getSnapshot()
-      if (snap.chat.nodes.get(key) !== undefined) break
       if (!snap.hasMore) break
       await session.loadOlder().catch(() => { /* paging is best-effort */ })
       await pollUntil(() => !session.getSnapshot().loadingOlder)
@@ -1071,12 +1088,11 @@ function notifyGraphBuilt(): void {
   window.dispatchEvent(new CustomEvent('track:graph-built'))
 }
 
-/** Current session id from the sessions service list snapshot. */
+/** Current session id from the Session scope adapter's current binding. */
 function activeSessionId(): string | undefined {
   if (clientCtx === null) return undefined
   try {
-    const sessions = (clientCtx as unknown as { sessions: { list: { getSnapshot(): { current?: string } } } }).sessions
-    return sessions.list.getSnapshot().current
+    return clientCtx.uiSession.adapter.current.getSnapshot().key
   } catch { return undefined }
 }
 

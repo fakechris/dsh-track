@@ -9,6 +9,11 @@
 > 捕获零摩擦，决策留痕迹，任务有生命周期。数据全部在 harness 内部（session 事件 + storage KV），零外部依赖。
 
 **状态** Active · **测试** 240 passing · **构建** `pnpm run build` · **版本** 0.6.0
+> **DSH 0.4.0-rc.2 适配（2026-12-30）**：适配 upstream 0.4.0-rc.2 的四处上游变更——
+> 会话选择迁到 `ctx.uiWorkspace.openSession`、当前会话 id 取自 `ctx.uiSession.adapter.current`、
+> Chat 节点从 `SessionSnapshot.chat` 迁到 `ctx.uiConversation.binding(id).target('chat')`、
+> 插件声明自己的 LLM `MessageSource` kind `'dsh-track'`，`SessionOrigin` 接受 `side` / `rewind`；
+> `engines.dsh` 声明 `^0.4.0-rc.2`。
 > **v0.6.0 · 会话执行图 + 日历纱线 + 证据纪律（2026-08-21）**：**会话执行图（M1）**——
 > 任意会话一键建成确定性的 turn→step→tool 树（每条边带 (sessionId, seq) 引用回原始日志），可按工作区
 > 批量建图，渲染为会话标签栏的「会话结构图」tab（遵循 host conversation.view 规范）；**日历纱线**——

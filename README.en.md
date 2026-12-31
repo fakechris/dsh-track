@@ -11,6 +11,12 @@ English | [中文](README.md)
 > external dependencies.
 
 **Status** Active · **Tests** 240 passing · **Build** `pnpm run build` · **Version** 0.6.0
+> **DSH 0.4.0-rc.2 compatibility (2026-12-30)**: adapted to four upstream changes —
+> session selection now goes through `ctx.uiWorkspace.openSession`, the current session id comes from
+> `ctx.uiSession.adapter.current`, Chat nodes moved from `SessionSnapshot.chat` to
+> `ctx.uiConversation.binding(id).target('chat')`, and the plugin declares its own LLM
+> `MessageSource` kind `'dsh-track'`; `SessionOrigin` accepts `side` / `rewind`.
+> `engines.dsh` declares `^0.4.0-rc.2`.
 > **v0.6.0 · session graphs + calendar yarn + evidence discipline (2026-08-21)**:
 > **Session execution graphs (M1)** — build any session into a deterministic turn→step→tool tree
 > (every edge cites (sessionId, seq) back into the raw log), batch-build per workspace, rendered as

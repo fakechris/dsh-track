@@ -23,8 +23,20 @@
  * @module @fakechris/dsh-track/sync/llm
  */
 import type { Context } from '@deepseek-ai/cordis';
-import type { GenerateOptions, Message, StreamChunk } from '@deepseek-ai/dsh-llm';
+import type { ContextFormed, GenerateOptions, Message, StreamChunk } from '@deepseek-ai/dsh-llm';
 import type { LlmUsageRecord } from '../types.ts';
+/**
+ * Own MessageSource kind for the synthetic sync messages. 0.4.0-rc.2 removed
+ * the shared `plugin` kind: every producer declares its kind on the LLM types
+ * module (`@deepseek-ai/dsh-llm/types`) instead.
+ */
+declare module '@deepseek-ai/dsh-llm/types' {
+    interface MessageSourceMap {
+        'dsh-track': {
+            kind: 'dsh-track';
+        } & ContextFormed;
+    }
+}
 /** Minimal surface of the harness llm service we consume. */
 export interface LlmLike {
     stream(options: GenerateOptions): AsyncIterable<StreamChunk>;
@@ -44,9 +56,9 @@ export interface CallMeta {
 }
 /** Resolve the llm service non-throwingly (same pattern as sessionQuery). */
 export declare function getLlm(ctx: Context | undefined): LlmLike | undefined;
-/** Build a user message from text (source: plugin). */
+/** Build a user message from text (source: dsh-track). */
 export declare function userMessage(text: string): Message;
-/** System message from text. */
+/** System message from text (0.4.0-rc.2 owns the system-prompt source kind). */
 export declare function systemMessage(text: string): Message;
 /**
  * Assemble a text-only completion from a stream.
