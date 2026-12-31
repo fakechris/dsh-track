@@ -13,9 +13,10 @@
 import type { ClientContext } from './platform.ts';
 export type { TrackStripProps } from './strip-contract.ts';
 export type { TrackKey } from './locales.ts';
-/** Required services: slot registration, locale dictionaries, and the
- *  sessions face (the right-panel jump-back links call ctx.sessions.open /
- *  binding — cordis property access requires the service declared). */
+/** Required services: slot registration, locale dictionaries, the sessions
+ *  face (binding lookup for the jump-back links), and the 0.4.0-rc.2 selection /
+ *  navigation services (`uiWorkspace.openSession`, `uiSession.adapter.current`,
+ *  `uiConversation.binding`). */
 export declare const inject: string[];
 /**
  * Client plugin body: sidebar entry + center panel + composer strip.

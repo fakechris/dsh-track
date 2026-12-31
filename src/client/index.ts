@@ -20,6 +20,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+// Type-only: 0.4.0-rc.2 session selection moved out of ISessions into the
+// Workspace navigation service (`ctx.uiWorkspace.openSession`), and the current
+// session id is exposed by the Session scope adapter
+// (`ctx.uiSession.adapter.current`).
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { TrackStripProps } from './strip-contract.ts'
 import { TrackStrip } from './strip.tsx'
 import { en, NS, zh, type TrackKey } from './locales.ts'
@@ -31,10 +37,11 @@ import type { CalJump } from './calendar-yarn.tsx'
 export type { TrackStripProps } from './strip-contract.ts'
 export type { TrackKey } from './locales.ts'
 
-/** Required services: slot registration, locale dictionaries, and the
- *  sessions face (the right-panel jump-back links call ctx.sessions.open /
- *  binding — cordis property access requires the service declared). */
-export const inject = ['slots', 'locale', 'sessions']
+/** Required services: slot registration, locale dictionaries, the sessions
+ *  face (binding lookup for the jump-back links), and the 0.4.0-rc.2 selection /
+ *  navigation services (`uiWorkspace.openSession`, `uiSession.adapter.current`,
+ *  `uiConversation.binding`). */
+export const inject = ['slots', 'locale', 'sessions', 'uiWorkspace', 'uiSession', 'uiConversation']
 
 /**
  * Client plugin body: sidebar entry + center panel + composer strip.
@@ -46,7 +53,7 @@ export function apply(ctx: ClientContext): void {
 
   // ---- right-side panel (lazyfish/side-panel pattern) ----
   // The panel needs the client root context for the "jump back to this
-  // conversation" links (ctx.sessions.open / binding) — pass it through.
+  // conversation" links (ctx.uiWorkspace.openSession + ctx.sessions.binding) — pass it through.
   const panelDisposer = mountRightPanel(ctx)
   ctx.effect(() => panelDisposer, 'dsh-track: right panel')
 

@@ -24,9 +24,20 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { BlockAssembler } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, Message, StreamChunk } from '@deepseek-ai/dsh-llm'
+import { BlockAssembler, createSystemMessage } from '@deepseek-ai/dsh-llm'
+import type { ContextFormed, GenerateOptions, Message, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { LlmUsageRecord } from '../types.ts'
+
+/**
+ * Own MessageSource kind for the synthetic sync messages. 0.4.0-rc.2 removed
+ * the shared `plugin` kind: every producer declares its kind on the LLM types
+ * module (`@deepseek-ai/dsh-llm/types`) instead.
+ */
+declare module '@deepseek-ai/dsh-llm/types' {
+  interface MessageSourceMap {
+    'dsh-track': { kind: 'dsh-track' } & ContextFormed
+  }
+}
 
 /** Minimal surface of the harness llm service we consume. */
 export interface LlmLike {
@@ -101,24 +112,19 @@ export function getLlm(ctx: Context | undefined): LlmLike | undefined {
   return reflect?.get('llm', false) as LlmLike | undefined
 }
 
-/** Build a user message from text (source: plugin). */
+/** Build a user message from text (source: dsh-track). */
 export function userMessage(text: string): Message {
   return {
     id: `p2-${Math.random().toString(36).slice(2, 10)}` as Message['id'],
     role: 'user',
     content: [{ type: 'text', text }],
-    source: { kind: 'plugin', plugin: '@fakechris/dsh-track' },
+    source: { kind: 'dsh-track' },
   }
 }
 
-/** System message from text. */
+/** System message from text (0.4.0-rc.2 owns the system-prompt source kind). */
 export function systemMessage(text: string): Message {
-  return {
-    id: `p2s-${Math.random().toString(36).slice(2, 10)}` as Message['id'],
-    role: 'system',
-    content: [{ type: 'text', text }],
-    source: { kind: 'plugin', plugin: '@fakechris/dsh-track' },
-  }
+  return createSystemMessage(text)
 }
 
 /**

@@ -12,7 +12,10 @@ import { join } from 'node:path'
 import { Context } from 'cordis'
 import Storage from '@deepseek-ai/dsh-storage'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import PersistedSessionData from '@deepseek-ai/dsh-session-data-persisted'
 import ToolRegistry from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { apply as applyStorageJson } from '@deepseek-ai/dsh-storage-json'
 import { apply as applyTrack, trackStore } from '../src/index.ts'
 import { signalForEvent, createLifecycleObserver } from '../src/lifecycle/observe.ts'
@@ -121,8 +124,15 @@ describe('lifecycle store integration (real json backend)', () => {
     dir = await mkdtemp(join(tmpdir(), 'track-lc-'))
     ctx = new Context()
     await ctx.plugin(Storage)
+    // 0.4.0-rc.2: systemPrompt injects sessionProjections, whose registry
+    // injects sessionData. Mount that service chain before systemPrompt.
+    await ctx.plugin(PersistedSessionData)
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRegistry)
+    // 0.4.0-rc.2: ctx.tools now routes to a selected root registry; a native
+    // root makes ctx.tools.get() answer in this test composition.
+    await ctx.plugin(NativeToolRegistry)
     applyTrack(ctx, { teamKey: 'INV' } as never)
     applyStorageJson(ctx, { root: dir })
     const deadline = Date.now() + 5000
